@@ -1,10 +1,9 @@
 # email-segmenter
 
-[English version](README.en.md)
+[Version française](README.fr.md)
 
-Découpe un email français en messages, et chaque message en quatre sections : en-tête de citation,
-salutation, corps, signature. Un petit encodeur (140 M de paramètres) classe chaque ligne. Il tourne
-sans GPU.
+Splits a French email into messages, and each message into four zones: quote header, greeting,
+body, signature. A small encoder (140 M parameters) classifies each line. It runs without a GPU.
 
 ```
 $ email-segmenter examples/exemple.eml
@@ -12,13 +11,13 @@ Merci pour votre retour. Je peux passer prendre les mesures jeudi à 14h, ou ven
 Le devis suivra sous 48 heures.
 ```
 
-L'email d'origine contient une salutation, une signature de cinq lignes et le message cité de la
-veille. La commande rend le corps du dernier message, seul.
+The original email has a greeting, a five-line signature and the quoted message from the day
+before. The command returns the body of the latest message, alone.
 
-Sur 1 217 emails réels en français, le modèle rend le corps exact du dernier message dans 73 % des
-cas. Le meilleur outil à règles en rend 7 %. Le détail est plus bas, dans « Comparaison ».
+On 1,217 real French emails, the model returns the exact body of the latest message in 73% of
+cases. The best rule-based tool returns 7%. Details are below, in "Comparison".
 
-## Installer
+## Install
 
 ```
 git clone https://github.com/TobenFreeman/email-segmenter
@@ -26,18 +25,19 @@ cd email-segmenter
 uv sync
 ```
 
-Le modèle se télécharge depuis Hugging Face au premier appel :
+The model is downloaded from Hugging Face on first use:
 [`TobFreeman/email-segmenter-fr`](https://huggingface.co/TobFreeman/email-segmenter-fr).
 
-## Utiliser
+## Use
 
 ```
-uv run email-segmenter message.eml            # le corps du dernier message
-uv run email-segmenter message.html --json    # tous les messages, section par section
+uv run email-segmenter message.eml            # body of the latest message
+uv run email-segmenter message.html --json    # all messages, zone by zone
 cat message.txt | uv run email-segmenter -
 ```
 
-Avec `--json`, les messages sortent du plus récent au plus ancien :
+With `--json`, messages come out from the most recent to the oldest. The keys are in French:
+`entete` (quote header), `salutation` (greeting), `corps` (body), `signature`.
 
 ```json
 [
@@ -56,7 +56,7 @@ Avec `--json`, les messages sortent du plus récent au plus ancien :
 ]
 ```
 
-En Python :
+In Python:
 
 ```python
 from email_segmenter.cli import load_segmenter, segment
@@ -64,147 +64,147 @@ from email_segmenter.cli import load_segmenter, segment
 messages = segment(html, "html", load_segmenter("TobFreeman/email-segmenter-fr"))
 ```
 
-## Comment ça marche
+## How it works
 
 ```
-email (HTML ou texte)
-   │  lines.py      une ligne par bloc HTML ou par <br>
+email (HTML or text)
+   │  lines.py      one line per HTML block or per <br>
    ▼
-lignes ──► encodeur (mmBERT-small) ──► une étiquette par ligne
+lines ──► encoder (mmBERT-small) ──► one label per line
    │  messages.py   ENTETE, SALUTATION, CORPS, SIGNATURE
    ▼
-messages : quatre sections d'un seul tenant, dans l'ordre
+messages: four contiguous zones, in order
 ```
 
-Chaque ligne commence par un token marqueur ; l'encodeur classe la ligne à la position de ce
-marqueur. Un nouveau message commence à chaque en-tête de citation (« Le … a écrit : », bloc
-« De : / Envoyé : / À : / Objet : », « Message transféré »).
+Each line starts with a marker token; the encoder classifies the line at the position of that
+marker. A new message starts at each quote header ("Le … a écrit :", a "De : / Envoyé : / À : /
+Objet :" block, "Message transféré").
 
-## Les mesures
+## Measurements
 
-| Jeu | Emails | Lignes justes | Emails entièrement justes |
+| Set | Emails | Correct lines | Fully correct emails |
 |---|---|---|---|
-| Emails réels en français (jeu privé) | 1 217 | 93 % | 58 % |
-| Listes de diffusion publiques | 163 | 98,9 % | 82 % |
-| Test synthétique | 872 | 99,9 % | 97 % |
+| Real French emails (private set) | 1,217 | 93% | 58% |
+| Public mailing lists | 163 | 98.9% | 82% |
+| Synthetic test | 872 | 99.9% | 97% |
 
-- Le jeu privé n'est pas publié, et aucun de ses emails n'a servi à l'entraînement. C'est le chiffre
-  à retenir.
-- Les listes de diffusion du test sont les mêmes que celles de l'entraînement, avec d'autres fils :
-  ce score est flatteur. Les étiquettes viennent d'un grand modèle, avec environ 2 % d'erreurs.
-- Le test synthétique vient du même générateur que l'entraînement : ce score est flatteur aussi.
+- The private set is not published, and none of its emails was used for training. This is the
+  figure to remember.
+- The mailing lists of the test set are the same as those used for training, with other threads:
+  this score is flattering. The labels come from a large model, with about 2% of errors.
+- The synthetic test comes from the same generator as the training data: this score is flattering
+  too.
 
-## Comparaison avec les outils existants
+## Comparison with existing tools
 
-Part des emails où le résultat est exact, sur les 1 217 emails réels du jeu privé :
+Share of emails where the result is exact, on the 1,217 real emails of the private set:
 
-| Outil | Dernier message | Corps seul | Sans la signature |
+| Tool | Latest message | Body only | Without the signature |
 |---|---|---|---|
-| `email_reply_parser` 0.5.12 | 74,9 % | 3,7 % | 7,6 % |
-| `quotequail` 0.5.4 | 95,2 % | non géré | non géré |
-| `mail-parser-reply` 1.36 | 98,0 % | 6,7 % | 54,6 % |
-| **email-segmenter** | **99,1 %** | **72,9 %** | **73,3 %** |
+| `email_reply_parser` 0.5.12 | 74.9% | 3.7% | 7.6% |
+| `quotequail` 0.5.4 | 95.2% | not supported | not supported |
+| `mail-parser-reply` 1.36 | 98.0% | 6.7% | 54.6% |
+| **email-segmenter** | **99.1%** | **72.9%** | **73.3%** |
 
-- **Dernier message** : tout ce qui précède le premier message cité. Les bons outils à règles font
-  presque aussi bien que le modèle.
-- **Corps seul** : sans la salutation ni la signature. C'est ici que le modèle sert : à une ligne
-  près, il est juste dans 85 % des emails.
-- Le modèle est lent : quelques centaines de millisecondes par email sur un processeur, contre
-  moins d'une milliseconde pour les outils à règles.
+- **Latest message**: everything before the first quoted message. Good rule-based tools do almost
+  as well as the model.
+- **Body only**: without the greeting and the signature. This is where the model is useful: within
+  one line, it is right in 85% of emails.
+- The model is slow: a few hundred milliseconds per email on a CPU, against less than a
+  millisecond for rule-based tools.
 
-`talon` (Mailgun) fait partie du banc, mais il n'a pas été mesuré sur ces emails réels. La méthode,
-la commande et les autres tableaux sont dans [`bench/README.md`](bench/README.md).
+`talon` (Mailgun) is part of the benchmark, but it was not measured on these real emails. The
+method, the command and the other tables are in [`bench/README.md`](bench/README.md) (in French).
 
-## Les données
+## The data
 
-Le modèle est entraîné sur deux sources.
+The model is trained on two sources.
 
-**Des emails synthétiques**, publiés sur Hugging Face :
+**Synthetic emails**, published on Hugging Face:
 [`TobFreeman/emails-fr-synthetiques`](https://huggingface.co/datasets/TobFreeman/emails-fr-synthetiques)
-(9 305 emails, 20 264 messages, 308 734 lignes).
+(9,305 emails, 20,264 messages, 308,734 lines).
 
 ```
-synth/generate.py   quatre grands modèles écrivent des fils d'emails fictifs (cadre tiré au sort)
-synth/render.py     mise en forme comme une messagerie, étiquettes par construction
+synth/generate.py   four large models write fictional email threads (randomly drawn setting)
+synth/render.py     formatting like a mail client, labels known by construction
 ```
 
-- `generate.py` tire au sort le cadre de chaque fil : 20 relations, 48 secteurs, ton, longueur,
-  fautes de frappe. Un grand modèle écrit seulement le contenu. Quatre modèles se partagent les
-  fils : DeepSeek V4.1 Flash, Mistral Large, Qwen 3 et Gemini 3.1 Flash Lite.
-- `render.py` compose les signatures, les dates et les en-têtes de citation, comme Gmail, Outlook,
-  Apple Mail, Thunderbird, Yahoo, leurs versions sur téléphone, un outil de suivi de demandes ou du
-  texte brut. Les étiquettes sont connues par construction : chaque morceau de texte porte une
-  marque invisible, lue après le prétraitement réel du modèle.
-- Les personnes et les sociétés sont fictives. Les téléphones sont dans les tranches réservées à la
-  fiction, et les adresses des particuliers dans le domaine `.example`.
-- Le générateur a été ajusté à l'aide de statistiques agrégées d'emails réels.
+- `generate.py` draws the setting of each thread: 20 relationships, 48 sectors, tone, length,
+  typos. A large model writes the content only. Four models share the threads: DeepSeek V4.1
+  Flash, Mistral Large, Qwen 3 and Gemini 3.1 Flash Lite.
+- `render.py` builds the signatures, the dates and the quote headers, like Gmail, Outlook, Apple
+  Mail, Thunderbird, Yahoo, their mobile versions, a ticketing tool or plain text. The labels are
+  known by construction: each piece of text carries an invisible mark, read after the model's real
+  preprocessing.
+- People and companies are fictional. Phone numbers are in the ranges reserved for fiction, and
+  personal email addresses are in the `.example` domain.
+- The generator was tuned with aggregate statistics from real emails.
 
-**Des emails réels de listes de diffusion publiques** (debian-user-french, talk-fr d'OpenStreetMap,
-ubuntu-fr) : 1 312 emails d'entraînement, étiquetés par un grand modèle. Ils contiennent les noms de
-vraies personnes : ils ne sont pas republiés. Les scripts qui les téléchargent et les étiquettent
-sont dans [`public/`](public/README.md).
+**Real emails from public mailing lists** (debian-user-french, OpenStreetMap talk-fr, ubuntu-fr):
+1,312 training emails, labelled by a large model. They contain the names of real people: they are
+not republished. The scripts that download and label them are in [`public/`](public/README.md).
 
-## Moteur ONNX
+## ONNX engine
 
-Le modèle s'exporte en ONNX. Ce moteur tourne avec ONNX Runtime, sans torch ni transformers.
+The model can be exported to ONNX. This engine runs with ONNX Runtime, without torch or
+transformers.
 
 ```
 uv run email-segmenter message.eml --onnx
-uv run email-segmenter message.eml --onnx-file model.quantized.onnx    # plus petit, un peu moins juste
-uv run python training/export_onnx.py models/v6/model models/v6/onnx   # refaire l'export
+uv run email-segmenter message.eml --onnx-file model.quantized.onnx    # smaller, slightly less accurate
+uv run python training/export_onnx.py models/v6/model models/v6/onnx   # redo the export
 ```
 
-Avec un identifiant Hugging Face, la commande lit le fichier dans le sous-dossier `onnx/` du dépôt.
-Torch et transformers viennent avec l'extra `torch` (`pip install "email-segmenter[torch]"`). S'ils
-manquent, la commande prend le moteur ONNX d'office.
+With a Hugging Face identifier, the command reads the file from the `onnx/` subfolder of the
+repository. Torch and transformers come with the `torch` extra
+(`pip install "email-segmenter[torch]"`). If they are missing, the command uses the ONNX engine.
 
-Mesures sur 342 emails réels de listes de diffusion, CPU, 4 fils, un email à la fois :
+Measured on 342 real mailing-list emails, CPU, 4 threads, one email at a time:
 
-| Moteur | Taille | Temps par email (médiane) | Lignes justes | Emails entièrement justes |
+| Engine | Size | Time per email (median) | Correct lines | Fully correct emails |
 |---|---|---|---|---|
-| PyTorch | 537 Mo | 287 ms | 98,6 % | 82,5 % |
-| ONNX | 539 Mo | 203 ms | 98,6 % | 82,5 % |
-| ONNX quantifié (int8) | 134 Mo | 180 ms | 98,0 % | 78,7 % |
+| PyTorch | 537 MB | 287 ms | 98.6% | 82.5% |
+| ONNX | 539 MB | 203 ms | 98.6% | 82.5% |
+| Quantized ONNX (int8) | 134 MB | 180 ms | 98.0% | 78.7% |
 
-Le moteur ONNX rend exactement les étiquettes de PyTorch. Le modèle quantifié est quatre fois plus
-petit et plus rapide, mais il change l'étiquette d'une ligne sur cent environ : il n'est pas le
-choix par défaut. `training/benchmark_onnx.py` refait ces mesures.
+The ONNX engine returns exactly the labels of PyTorch. The quantized model is four times smaller
+and faster, but it changes the label of about one line in a hundred: it is not the default.
+`training/benchmark_onnx.py` reruns these measurements.
 
-## Démo
+## Demo
 
-`space/` contient une page Gradio pour Hugging Face Spaces. On colle un email ou on charge un
-`.eml` ; la page montre chaque ligne en couleur selon sa section, message par message. Rien n'est
-gardé.
+`space/` contains a Gradio page for Hugging Face Spaces. Paste an email or upload an `.eml`; the
+page shows each line coloured by zone, message by message. Nothing is stored.
 
 ```
 uv run --with gradio==6.33.0 python space/app.py
 ```
 
-## Limites
+## Limitations
 
-- Presque toutes les erreurs sont à la frontière entre le corps et la signature, à une ou deux
-  lignes près autour de la formule de fin.
-- Le modèle connaît le français, et un peu l'anglais. Il reconnaît les en-têtes de citation en
-  allemand, espagnol, italien, portugais et néerlandais, mais pas un email écrit dans ces langues.
-- Une réponse insérée entre les lignes d'un message cité n'est pas gérée.
-- Le prétraitement fait partie du modèle : `lines.py` doit produire les lignes, à l'identique.
-- Le modèle est lent face aux outils à règles. Pour couper seulement la citation, un outil à règles
-  suffit souvent.
+- Almost all errors are at the boundary between the body and the signature, within one or two
+  lines around the closing formula.
+- The model knows French, and some English. It recognises quote headers in German, Spanish,
+  Italian, Portuguese and Dutch, but not an email written in these languages.
+- A reply inserted between the lines of a quoted message is not handled.
+- The preprocessing is part of the model: `lines.py` must produce the lines, identically.
+- The model is slow compared with rule-based tools. To cut the quotation only, a rule-based tool is
+  often enough.
 
-## Refaire l'entraînement
+## Retrain
 
 ```
-# 1. Emails synthétiques
+# 1. Synthetic emails
 OPENROUTER_API_KEY=… uv run python synth/generate.py 3000 data/threads-a.jsonl
 OPENROUTER_API_KEY=… uv run python synth/generate.py 3000 data/threads-b.jsonl --start 3000 \
     --models mistralai/mistral-large-2512,qwen/qwen3-235b-a22b-2507,google/gemini-3.1-flash-lite
 uv run python synth/render.py data/threads-a.jsonl data/threads-b.jsonl data/v5
 
-# 2. Emails publics (voir public/README.md)
+# 2. Public emails (see public/README.md)
 uv run python public/fetch_lists.py data/public
 OPENROUTER_API_KEY=… uv run python public/annotate.py data/public
 
-# 3. Entraînement sur les deux
+# 3. Training on both
 mkdir data/v6
 cat data/v5/train.jsonl data/public/train.jsonl > data/v6/train.jsonl
 cat data/v5/val.jsonl data/public/val.jsonl > data/v6/val.jsonl
@@ -212,10 +212,10 @@ uv run python training/train.py data/v6 models/v6/model --epochs 3
 uv run python training/evaluate.py models/v6/model data/public/test.jsonl
 ```
 
-La génération et l'étiquetage coûtent environ 6 $ en tout. L'entraînement prend 15 minutes sur un
-GPU L4. `training/diagnose.py` décrit un jeu et les erreurs d'un modèle, en comptes seulement.
+Generation and labelling cost about $6 in total. Training takes 15 minutes on an L4 GPU.
+`training/diagnose.py` describes a dataset and the errors of a model, as counts only.
 
-## Licence
+## License
 
-Code et modèle : MIT. Jeu de données synthétique : CC BY 4.0. Le modèle de base,
-[`jhu-clsp/mmBERT-small`](https://huggingface.co/jhu-clsp/mmBERT-small), est sous licence MIT.
+Code and model: MIT. Synthetic dataset: CC BY 4.0. The base model,
+[`jhu-clsp/mmBERT-small`](https://huggingface.co/jhu-clsp/mmBERT-small), is under the MIT license.
