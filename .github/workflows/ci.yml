@@ -1,0 +1,32 @@
+# Tests et lint, sans modèle ni secret : les tests n'appellent aucun réseau.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.15"
+          python-version: "3.12"
+          enable-cache: true
+      - name: Installation
+        run: uv sync --locked
+      # synth/, bench/, public/ et leurs tests sont exclus du lint (pyproject.toml, [tool.ruff]).
+      - name: Lint
+        run: uv run --no-sync ruff check
+      - name: Tests
+        run: uv run --no-sync pytest
+      - name: Paquet
+        run: uv build

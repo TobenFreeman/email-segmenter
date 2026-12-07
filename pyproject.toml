@@ -1,0 +1,98 @@
+[project]
+name = "email-segmenter"
+version = "0.1.0"
+description = "Découpe un email français en messages : en-tête, salutation, corps, signature."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Toben Freeman" }]
+requires-python = ">=3.12"
+keywords = ["email", "email-zoning", "segmentation", "signature", "quote", "french", "onnx", "nlp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Email",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+# Le moteur par défaut est ONNX Runtime : torch n'est pas nécessaire à l'usage.
+dependencies = [
+    "beautifulsoup4==4.13.4",
+    "huggingface-hub==2.6.0",
+    "numpy==2.5.5",
+    "onnxruntime==1.32.0",
+    "tokenizers==0.23.3",
+]
+
+[project.optional-dependencies]
+# Moteur PyTorch : pip install "email-segmenter[torch]".
+torch = [
+    "torch==2.15.0",
+    "transformers==5.23.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/TobenFreeman/email-segmenter"
+Repository = "https://github.com/TobenFreeman/email-segmenter"
+Issues = "https://github.com/TobenFreeman/email-segmenter/issues"
+Model = "https://huggingface.co/TobFreeman/email-segmenter-fr"
+
+[project.scripts]
+email-segmenter = "email_segmenter.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.1",
+    "ruff==0.17.6",
+]
+# Entraînement, évaluation et export ONNX (training/).
+model = [
+    "onnx==1.23.2",
+    "onnxscript==0.7.2",
+    "torch==2.15.0",
+    "transformers==5.23.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "model"]
+
+# Torch vient de l'index CPU de PyTorch : le modèle est petit et tourne sans GPU.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/email_segmenter"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/examples", "/README.md", "/README.en.md", "/LICENSE", "/pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 200
+target-version = "py312"
+# synth/, bench/, public/ et leurs tests ne sont pas vérifiés pour l'instant : ils changent ailleurs.
+extend-exclude = ["synth", "bench", "public", "tests/test_render.py", "tests/test_bench.py", "tests/test_public.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tables de motifs : une ligne par motif, même longue.
+"training/diagnose.py" = ["E501"]
