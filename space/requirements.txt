@@ -1,2 +1,2 @@
-email-segmenter==0.1.0
+email-segmenter @ git+https://github.com/TobenFreeman/email-segmenter@c2f0193bcab1e828c5436d267a1956624f6931ec
 gradio==6.33.0
